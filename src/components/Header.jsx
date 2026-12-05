@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { Home, LayoutGrid, User, MessageSquare } from 'lucide-react';
+import { usePortfolioData } from '../context/PortfolioDataContext';
 
 const NAV_LINKS = [
   { label: 'Home', to: '/', icon: Home },
@@ -10,6 +11,7 @@ const NAV_LINKS = [
 
 export default function Header({ currentStatus }) {
   const { pathname } = useLocation();
+  const { identity } = usePortfolioData();
 
   const isActive = (to) =>
     to === '/' ? pathname === '/' : pathname.startsWith(to);
@@ -48,10 +50,10 @@ export default function Header({ currentStatus }) {
               </div>
               <div className="flex flex-col whitespace-nowrap">
                 <span className="font-display font-bold text-sm sm:text-base tracking-tight text-[#F2F0EB] group-hover:text-[#D6AD63] transition-colors leading-tight">
-                  ARD Dev Studio
+                  {identity.brandName || 'ARD Dev Studio'}
                 </span>
                 <span className="font-mono text-[9px] sm:text-[11px] text-[#A1A1AA] tracking-wider uppercase">
-                  Anthony Riel Diango
+                  {identity.name || 'Anthony Riel Diango'}
                 </span>
               </div>
             </Link>

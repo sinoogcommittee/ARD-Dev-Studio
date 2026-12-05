@@ -1,45 +1,25 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import Hero from '../components/Hero';
-import { projects } from '../data/projects';
-import { profile } from '../data/profile';
+import { usePortfolioData } from '../context/PortfolioDataContext';
 import { RevealDiv } from '../hooks/useScrollReveal';
-import { SKILL_META_MAP } from '../components/skillIcons';
-
-// 4 Highlight Projects with preview screenshots
-const HIGHLIGHT_IDS = [
-  'bohol-meet-scoring-system',
-  'carls-fried',
-  'sinoog-2027-event-hub',
-  'suroy-guindulman',
-];
-const HIGHLIGHT_PROJECTS = HIGHLIGHT_IDS
-  .map((id) => projects.find((p) => p.id === id))
-  .filter(Boolean);
-
-// Key verified skills to display as icon logos (not text) on the Home Page
-const HOME_SKILLS = [
-  SKILL_META_MAP['React'],
-  SKILL_META_MAP['Tailwind CSS'],
-  SKILL_META_MAP['JavaScript (ES6+, DOM, Fetch API)'],
-  SKILL_META_MAP['HTML5'],
-  SKILL_META_MAP['CSS3'],
-  SKILL_META_MAP['Supabase (PostgreSQL, Auth, Row-Level Security, Storage)'],
-  SKILL_META_MAP['ASP.NET Core MVC'],
-  SKILL_META_MAP['C#'],
-  SKILL_META_MAP['Java (Spring Boot, JavaFX, Swing)'],
-  SKILL_META_MAP['Python'],
-  SKILL_META_MAP['C/C++'],
-  SKILL_META_MAP['Render'],
-  SKILL_META_MAP['Vercel'],
-  SKILL_META_MAP['Cloudflare R2 media optimization'],
-  SKILL_META_MAP['REST APIs'],
-  SKILL_META_MAP['Database architecture and MIS administration'],
-  SKILL_META_MAP['VS Code'],
-  SKILL_META_MAP['Google Antigravity'],
-].filter(Boolean);
+import { getSkillMeta } from '../components/skillIcons';
 
 export default function HomePage({ currentStatus }) {
+  const { projects, skills, identity, contact } = usePortfolioData();
+
+  const highlightProjects = useMemo(() => {
+    const flagged = projects.filter((p) => p.highlight);
+    if (flagged.length > 0) return flagged;
+    const featured = projects.filter((p) => p.featured);
+    return (featured.length > 0 ? featured : projects).slice(0, 4);
+  }, [projects]);
+
+  const homeSkills = useMemo(() => {
+    const flagged = skills.filter((s) => s.showOnHome);
+    return (flagged.length > 0 ? flagged : skills).slice(0, 18);
+  }, [skills]);
+
   const [activeSlide, setActiveSlide] = useState(0);
   const [announcement, setAnnouncement] = useState('');
   const carouselRef = useRef(null);
@@ -73,12 +53,12 @@ export default function HomePage({ currentStatus }) {
     setActiveSlide(settled);
     if (settled !== lastSettledRef.current) {
       lastSettledRef.current = settled;
-      const item = HIGHLIGHT_PROJECTS[settled];
+      const item = highlightProjects[settled];
       if (item) {
-        setAnnouncement(`Slide ${settled + 1} of ${HIGHLIGHT_PROJECTS.length}: ${item.title}`);
+        setAnnouncement(`Slide ${settled + 1} of ${highlightProjects.length}: ${item.title}`);
       }
     }
-  }, [computeNearestSlide]);
+  }, [computeNearestSlide, highlightProjects]);
 
   // Sync active slide on native horizontal touch / swipe with rAF throttling
   const handleScroll = useCallback(() => {
@@ -141,13 +121,13 @@ export default function HomePage({ currentStatus }) {
 
   const handlePrev = () => {
     const base = pendingTargetRef.current ?? activeSlide;
-    const prevIndex = (base - 1 + HIGHLIGHT_PROJECTS.length) % HIGHLIGHT_PROJECTS.length;
+    const prevIndex = (base - 1 + highlightProjects.length) % highlightProjects.length;
     scrollToSlide(prevIndex);
   };
 
   const handleNext = () => {
     const base = pendingTargetRef.current ?? activeSlide;
-    const nextIndex = (base + 1) % HIGHLIGHT_PROJECTS.length;
+    const nextIndex = (base + 1) % highlightProjects.length;
     scrollToSlide(nextIndex);
   };
 
@@ -205,7 +185,7 @@ export default function HomePage({ currentStatus }) {
 
           {/* ── Desktop & Tablet View (Balanced 2x2 Showcase of 4 Highlight Projects) ── */}
           <div className="hidden sm:grid sm:grid-cols-2 gap-6">
-            {HIGHLIGHT_PROJECTS.map((project, i) => (
+            {highlightProjects.map((project, i) => (
               <RevealDiv key={project.id} style={{ transitionDelay: `${i * 80}ms` }} className="h-full">
                 <div className="group flex flex-col justify-between h-full bg-[#101114] border border-[#292C32] rounded-xl p-5 sm:p-6 hover:border-[#D6AD63]/60 hover:shadow-[0_0_28px_rgba(214,173,99,0.12)] transition-all duration-300">
                   <div>
@@ -290,12 +270,12 @@ export default function HomePage({ currentStatus }) {
               aria-label="Slides"
               className="highlight-carousel-track focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D6AD63] rounded-xl"
             >
-              {HIGHLIGHT_PROJECTS.map((project, idx) => (
+              {highlightProjects.map((project, idx) => (
                 <div
                   key={project.id}
                   role="group"
                   aria-roledescription="slide"
-                  aria-label={`${idx + 1} of ${HIGHLIGHT_PROJECTS.length}: ${project.title}`}
+                  aria-label={`${idx + 1} of ${highlightProjects.length}: ${project.title}`}
                   className="w-full flex-shrink-0 snap-center"
                 >
                   <div className="bg-[#101114] border border-[#292C32] rounded-xl p-4 shadow-lg">
@@ -316,7 +296,7 @@ export default function HomePage({ currentStatus }) {
                         {project.category.split(',')[0].trim()}
                       </span>
                       <span className="font-mono text-[10px] text-[#A1A1AA]">
-                        {idx + 1} / {HIGHLIGHT_PROJECTS.length}
+                        {idx + 1} / {highlightProjects.length}
                       </span>
                     </div>
 
@@ -372,7 +352,7 @@ export default function HomePage({ currentStatus }) {
               </button>
 
               <nav aria-label="Choose a slide" className="flex items-center gap-1">
-                {HIGHLIGHT_PROJECTS.map((project, i) => {
+                {highlightProjects.map((project, i) => {
                   const isCurrent = activeSlide === i;
                   return (
                     <button
@@ -448,10 +428,10 @@ export default function HomePage({ currentStatus }) {
                 Core Technologies &amp; Capabilities
               </h2>
               <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed mb-3">
-                {profile.identity.summary}
+                {identity.summary}
               </p>
               <p className="text-sm text-[#71717A] leading-relaxed mb-7">
-                {profile.identity.resumeClaim}
+                {identity.resumeClaim}
               </p>
               <Link
                 to="/about"
@@ -484,17 +464,23 @@ export default function HomePage({ currentStatus }) {
 
                 {/* Grid of Skill Logos - Balanced 3x6 Mobile / 6x3 Desktop, Logos Only */}
                 <div className="grid grid-cols-3 sm:grid-cols-6 gap-3 sm:gap-3.5">
-                  {HOME_SKILLS.map((skill) => {
-                    const IconComponent = skill.Icon;
+                  {homeSkills.map((skill) => {
+                    const meta = getSkillMeta(skill.iconKey || skill.name);
+                    const IconComponent = meta.Icon;
+                    const displayLabel = meta.name || skill.name;
                     return (
                       <Link
-                        key={skill.name}
+                        key={skill.id || skill.name}
                         to="/about"
-                        aria-label={`${skill.name} — view full skills on About page`}
+                        aria-label={`${displayLabel} — view full skills on About page`}
                         className="group/skill relative flex items-center justify-center aspect-[4/3] sm:aspect-square rounded-xl bg-[#101114] border border-[#292C32] hover:border-[#D6AD63] hover:shadow-[0_0_20px_rgba(214,173,99,0.22)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D6AD63] transition-all duration-300 p-3"
                       >
                         <div className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center transition-transform duration-300 group-hover/skill:scale-110">
-                          <IconComponent className="w-full h-full object-contain" aria-hidden="true" />
+                          {skill.iconUrl ? (
+                            <img src={skill.iconUrl} alt="" className="w-full h-full object-contain" aria-hidden="true" />
+                          ) : (
+                            <IconComponent className="w-full h-full object-contain" aria-hidden="true" />
+                          )}
                         </div>
 
                         {/* Floating Tooltip on hover / focus */}
@@ -502,7 +488,7 @@ export default function HomePage({ currentStatus }) {
                           role="tooltip"
                           className="pointer-events-none absolute bottom-full mb-2 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded bg-[#1C1E24] border border-[#D6AD63]/40 text-[#F2F0EB] text-[11px] font-mono whitespace-nowrap opacity-0 group-hover/skill:opacity-100 group-focus-visible/skill:opacity-100 transition-opacity duration-200 z-30 shadow-lg"
                         >
-                          {skill.name}
+                          {displayLabel}
                           <div className="absolute top-full left-1/2 -translate-x-1/2 w-1.5 h-1.5 rotate-45 bg-[#1C1E24] border-r border-b border-[#D6AD63]/40 -mt-0.5" />
                         </div>
                       </Link>
@@ -550,24 +536,24 @@ export default function HomePage({ currentStatus }) {
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-8">
               <a
-                href={`mailto:${profile.contact.email}`}
+                href={`mailto:${contact.email}`}
                 className="inline-flex items-center gap-2 text-sm font-mono text-[#D6AD63] hover:text-[#E5BE75] transition-colors"
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
                   <polyline points="22,6 12,13 2,6" />
                 </svg>
-                {profile.contact.email}
+                {contact.email}
               </a>
               <span className="text-[#292C32] hidden sm:block">|</span>
               <a
-                href={`tel:${profile.contact.phone.replace(/\s+/g, '')}`}
+                href={`tel:${contact.phone.replace(/\s+/g, '')}`}
                 className="inline-flex items-center gap-2 text-sm font-mono text-[#A1A1AA] hover:text-[#F2F0EB] transition-colors"
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13 19.79 19.79 0 0 1 1.61 4.4 2 2 0 0 1 3.59 2.21h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6.1 6.1l.9-.9a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 21.72 17.4l.2-.48z" />
                 </svg>
-                {profile.contact.phone}
+                {contact.phone}
               </a>
             </div>
 

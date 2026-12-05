@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
-import { profile } from '../data/profile';
+import { usePortfolioData } from '../context/PortfolioDataContext';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 
 export default function Footer({ currentStatus, onOpenAdmin }) {
   const currentYear = new Date().getFullYear();
+  const { identity, contact } = usePortfolioData();
   const { canInstall, isInstalled, installApp } = usePWAInstall();
 
   return (
@@ -26,24 +27,24 @@ export default function Footer({ currentStatus, onOpenAdmin }) {
               </div>
               <div className="flex flex-col">
                 <span className="font-display font-bold text-lg text-[#F2F0EB]">
-                  ARD Dev Studio
+                  {identity.brandName}
                 </span>
                 <span className="font-mono text-xs text-[#A1A1AA]">
-                  {profile.identity.name}
+                  {identity.name}
                 </span>
               </div>
             </div>
             
             <p className="font-mono text-xs text-[#D6AD63] uppercase tracking-wider">
-              {profile.identity.role}
+              {identity.role}
             </p>
 
             <p className="text-xs text-[#71717A] max-w-sm leading-relaxed">
-              {profile.identity.location}
+              {identity.location}
             </p>
 
             <p className="text-xs text-[#A1A1AA] pt-2">
-              {profile.identity.resumeClaim}
+              {identity.resumeClaim}
             </p>
           </div>
 
@@ -82,32 +83,32 @@ export default function Footer({ currentStatus, onOpenAdmin }) {
               <div>
                 <span className="text-[#71717A] block text-[10px] uppercase">Email</span>
                 <a
-                  href={`mailto:${profile.contact.email}`}
+                  href={`mailto:${contact.email}`}
                   className="text-[#D6AD63] hover:underline"
                 >
-                  {profile.contact.email}
+                  {contact.email}
                 </a>
               </div>
 
               <div>
                 <span className="text-[#71717A] block text-[10px] uppercase">Phone</span>
                 <a
-                  href={`tel:${profile.contact.phone.replace(/\s+/g, '')}`}
+                  href={`tel:${contact.phone.replace(/\s+/g, '')}`}
                   className="text-[#A1A1AA] hover:text-[#F2F0EB]"
                 >
-                  {profile.contact.phone}
+                  {contact.phone}
                 </a>
               </div>
 
               <div>
                 <span className="text-[#71717A] block text-[10px] uppercase">Facebook</span>
                 <a
-                  href={profile.contact.facebook}
+                  href={contact.facebook}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-[#A1A1AA] hover:text-[#F2F0EB]"
                 >
-                  facebook.com/realnariel ↗
+                  {contact.facebook.replace(/^https?:\/\/(www\.)?/, '')} ↗
                 </a>
               </div>
             </div>
@@ -118,7 +119,7 @@ export default function Footer({ currentStatus, onOpenAdmin }) {
         {/* Bottom Bar: Copyright, Availability & Admin Portal */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-[#71717A]">
           <p>
-            &copy; {currentYear} ARD Dev Studio • {profile.identity.name}. All rights reserved.
+            &copy; {currentYear} {identity.brandName} • {identity.name}. All rights reserved.
           </p>
 
           <div className="flex flex-wrap items-center gap-3">

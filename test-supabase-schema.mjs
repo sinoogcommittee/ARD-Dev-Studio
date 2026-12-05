@@ -19,8 +19,15 @@ if (!fs.existsSync(settingsMigrationPath)) {
   process.exit(1);
 }
 
+const cmsMigrationPath = 'supabase/migrations/20261205213903_create_portfolio_cms_tables.sql';
+if (!fs.existsSync(cmsMigrationPath)) {
+  console.error('FAIL: Portfolio CMS migration file not found at', cmsMigrationPath);
+  process.exit(1);
+}
+
 const migrationSql = fs.readFileSync(messagesMigrationPath, 'utf-8');
 const settingsSql = fs.readFileSync(settingsMigrationPath, 'utf-8');
+const cmsSql = fs.readFileSync(cmsMigrationPath, 'utf-8');
 
 const requiredTokens = [
   'create table if not exists public.messages',
@@ -57,6 +64,23 @@ const requiredSettingsTokens = [
 for (const token of requiredSettingsTokens) {
   if (!settingsSql.includes(token)) {
     console.error(`FAIL: Settings migration SQL missing required token: "${token}"`);
+    process.exit(1);
+  }
+}
+
+const requiredCmsTokens = [
+  'create table if not exists public.portfolio_projects',
+  'create table if not exists public.portfolio_skills',
+  'create table if not exists public.portfolio_experience',
+  'create table if not exists public.portfolio_education',
+  'create table if not exists public.portfolio_config',
+  'alter table public.portfolio_projects enable row level security',
+  'alter table public.portfolio_skills enable row level security',
+];
+
+for (const token of requiredCmsTokens) {
+  if (!cmsSql.includes(token)) {
+    console.error(`FAIL: CMS migration SQL missing required token: "${token}"`);
     process.exit(1);
   }
 }

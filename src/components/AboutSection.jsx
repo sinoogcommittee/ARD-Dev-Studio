@@ -1,12 +1,12 @@
-import { profile } from '../data/profile';
+import { useMemo } from 'react';
+import { usePortfolioData } from '../context/PortfolioDataContext';
 import { RevealDiv } from '../hooks/useScrollReveal';
 import { getSkillMeta } from './skillIcons';
 
-const SKILL_CATEGORIES = [
+const CATEGORY_CONFIG = [
   {
     title: 'Frontend Development',
     subtitle: 'Interfaces, responsiveness & motion',
-    items: profile.skills.frontend,
     icon: (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
@@ -18,7 +18,6 @@ const SKILL_CATEGORIES = [
   {
     title: 'Backend & Languages',
     subtitle: 'APIs, databases & multi-stack engineering',
-    items: profile.skills.backendAndLanguages,
     icon: (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <polyline points="16 18 22 12 16 6"></polyline>
@@ -29,7 +28,6 @@ const SKILL_CATEGORIES = [
   {
     title: 'Cloud, Hosting & Integrations',
     subtitle: 'Production deployments, media CDN & gateways',
-    items: profile.skills.hostingAndIntegrations,
     icon: (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>
@@ -39,7 +37,6 @@ const SKILL_CATEGORIES = [
   {
     title: 'Systems & Infrastructure',
     subtitle: 'MIS operations, hardware & networking',
-    items: profile.skills.systems,
     icon: (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
@@ -51,7 +48,42 @@ const SKILL_CATEGORIES = [
   },
 ];
 
+const AI_WORKFLOW_CATEGORY = 'AI-Assisted Engineering Workflows';
+
 export default function AboutSection() {
+  const { identity, skills, experience, degrees, credentials } = usePortfolioData();
+
+  const skillCategories = useMemo(() => {
+    const knownTitles = CATEGORY_CONFIG.map((c) => c.title);
+    const extraTitles = Array.from(
+      new Set(
+        skills
+          .map((s) => s.category)
+          .filter((cat) => cat && cat !== AI_WORKFLOW_CATEGORY && !knownTitles.includes(cat))
+      )
+    );
+
+    const groups = [
+      ...CATEGORY_CONFIG.map((cfg) => ({
+        ...cfg,
+        items: skills.filter((s) => s.category === cfg.title),
+      })),
+      ...extraTitles.map((title) => ({
+        title,
+        subtitle: 'Specialized technical capabilities',
+        icon: CATEGORY_CONFIG[0].icon,
+        items: skills.filter((s) => s.category === title),
+      })),
+    ];
+
+    return groups.filter((g) => g.items.length > 0);
+  }, [skills]);
+
+  const aiWorkflowSkills = useMemo(
+    () => skills.filter((s) => s.category === AI_WORKFLOW_CATEGORY),
+    [skills]
+  );
+
   return (
     <section
       id="about"
@@ -78,7 +110,7 @@ export default function AboutSection() {
             Engineering Foundation &amp; Technical Capabilities
           </h2>
           <p className="text-base sm:text-lg text-[#A1A1AA] leading-relaxed">
-            {profile.identity.developerSummary}
+            {identity.developerSummary}
           </p>
         </RevealDiv>
 
@@ -94,7 +126,7 @@ export default function AboutSection() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {SKILL_CATEGORIES.map(({ title, subtitle, items, icon }, index) => (
+            {skillCategories.map(({ title, subtitle, items, icon }, index) => (
               <RevealDiv
                 key={title}
                 delay={index * 60}
@@ -116,19 +148,23 @@ export default function AboutSection() {
 
                 <ul className={`grid gap-2.5 p-0 m-0 list-none flex-1 content-start ${items.length <= 4 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
                   {items.map((skill, skillIdx) => {
-                    const meta = getSkillMeta(skill);
+                    const meta = getSkillMeta(skill.iconKey || skill.name);
                     const SkillLogo = meta.Icon;
                     const isOddTail = items.length > 4 && items.length % 2 === 1 && skillIdx === items.length - 1;
                     return (
                       <li
-                        key={skill}
+                        key={skill.id || skill.name}
                         className={`group/skill-item flex items-center gap-3 p-2.5 rounded-lg bg-[#101114]/90 border border-[#292C32]/80 hover:border-[#D6AD63]/45 transition-colors ${isOddTail ? 'sm:col-span-2' : ''}`}
                       >
                         <div className="w-8 h-8 rounded-md bg-[#17191E] border border-[#292C32] flex items-center justify-center shrink-0 p-1.5 group-hover/skill-item:border-[#D6AD63]/40 transition-colors">
-                          <SkillLogo className="w-full h-full object-contain" aria-hidden="true" />
+                          {skill.iconUrl ? (
+                            <img src={skill.iconUrl} alt="" className="w-full h-full object-contain" aria-hidden="true" />
+                          ) : (
+                            <SkillLogo className="w-full h-full object-contain" aria-hidden="true" />
+                          )}
                         </div>
                         <span className="text-xs text-[#E4E4E7] leading-snug font-medium">
-                          {skill}
+                          {skill.name}
                         </span>
                       </li>
                     );
@@ -139,31 +175,37 @@ export default function AboutSection() {
           </div>
 
           {/* AI-Assisted Engineering Callout */}
-          <RevealDiv delay={100} className="mt-6 p-4 sm:p-5 rounded-xl bg-[#17191E]/80 border border-[#292C32] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="font-mono text-xs text-[#D6AD63] uppercase tracking-wider font-semibold">
-                AI-Assisted Engineering Workflows:
-              </span>
-              <div className="flex flex-wrap gap-2.5">
-                {profile.skills.aiAssistedWorkflows.map((tool) => {
-                  const meta = getSkillMeta(tool);
-                  const ToolIcon = meta.Icon;
-                  return (
-                    <span
-                      key={tool}
-                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#101114] border border-[#D6AD63]/30 text-xs font-mono text-[#F3DEAB]"
-                    >
-                      <ToolIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
-                      <span>{tool}</span>
-                    </span>
-                  );
-                })}
+          {aiWorkflowSkills.length > 0 && (
+            <RevealDiv delay={100} className="mt-6 p-4 sm:p-5 rounded-xl bg-[#17191E]/80 border border-[#292C32] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="font-mono text-xs text-[#D6AD63] uppercase tracking-wider font-semibold">
+                  AI-Assisted Engineering Workflows:
+                </span>
+                <div className="flex flex-wrap gap-2.5">
+                  {aiWorkflowSkills.map((tool) => {
+                    const meta = getSkillMeta(tool.iconKey || tool.name);
+                    const ToolIcon = meta.Icon;
+                    return (
+                      <span
+                        key={tool.id || tool.name}
+                        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#101114] border border-[#D6AD63]/30 text-xs font-mono text-[#F3DEAB]"
+                      >
+                        {tool.iconUrl ? (
+                          <img src={tool.iconUrl} alt="" className="w-4 h-4 object-contain shrink-0" aria-hidden="true" />
+                        ) : (
+                          <ToolIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        )}
+                        <span>{tool.name}</span>
+                      </span>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-            <span className="font-mono text-[11px] text-[#71717A]">
-              Accelerated delivery, rigorous testing &amp; architecture modeling
-            </span>
-          </RevealDiv>
+              <span className="font-mono text-[11px] text-[#71717A]">
+                Accelerated delivery, rigorous testing &amp; architecture modeling
+              </span>
+            </RevealDiv>
+          )}
         </div>
 
         {/* ─── Experience Timeline ───────────────────────────────────── */}
@@ -178,8 +220,8 @@ export default function AboutSection() {
           </div>
 
           <div className="relative pl-6 sm:pl-8 border-l-2 border-[#292C32] space-y-12">
-            {profile.experience.map((exp, index) => (
-              <RevealDiv key={index} delay={index * 70} className="relative group">
+            {experience.map((exp, index) => (
+              <RevealDiv key={exp.id || index} delay={index * 70} className="relative group">
                 {/* Glowing beacon dot on timeline */}
                 <div className="absolute -left-[31px] sm:-left-[39px] top-1.5 w-4 h-4 rounded-full bg-[#101114] border-2 border-[#D6AD63] group-hover:scale-125 transition-transform flex items-center justify-center shadow-md">
                   <div className="w-1.5 h-1.5 rounded-full bg-[#D6AD63]" />
@@ -230,10 +272,10 @@ export default function AboutSection() {
                 Academic Degrees
               </h4>
               <div className="space-y-6">
-                {profile.educationAndCredentials.degrees.map((deg, i) => (
-                  <div key={i} className="border-l-2 border-[#D6AD63]/60 pl-4">
+                {degrees.map((deg, i) => (
+                  <div key={deg.id || i} className="border-l-2 border-[#D6AD63]/60 pl-4">
                     <p className="font-display font-bold text-base text-[#F2F0EB]">
-                      {deg.degree}
+                      {deg.title}
                     </p>
                     <p className="text-xs text-[#A1A1AA] mt-0.5">
                       {deg.institution}
@@ -252,16 +294,16 @@ export default function AboutSection() {
                 Certifications &amp; Professional Licensure
               </h4>
               <ul className="space-y-3.5 m-0 p-0 list-none">
-                {profile.educationAndCredentials.credentials.map((cred) => (
+                {credentials.map((cred) => (
                   <li
-                    key={cred}
+                    key={cred.id || cred.title}
                     className="flex items-start gap-3 text-sm text-[#F2F0EB]"
                   >
                     <span className="w-5 h-5 rounded-full bg-[#D6AD63]/10 border border-[#D6AD63]/30 text-[#D6AD63] flex items-center justify-center text-xs shrink-0 mt-0.5 font-bold">
                       ✓
                     </span>
                     <span className="text-sm text-[#A1A1AA] leading-snug">
-                      {cred}
+                      {cred.title}
                     </span>
                   </li>
                 ))}

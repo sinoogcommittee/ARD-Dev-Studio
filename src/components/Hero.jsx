@@ -1,29 +1,21 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Link } from 'react-router-dom';
-import { profile } from '../data/profile';
+import { usePortfolioData } from '../context/PortfolioDataContext';
 import Counter from './Counter';
 import HeroBlueprintCanvas from './motion/HeroBlueprintCanvas';
 import HeroCenterpiece from './motion/HeroCenterpiece';
 import { useMagnetic } from '../hooks/useMagnetic';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 
-const SYSTEM_DOMAINS = [
-  'Civic Portals',
-  'Athletic Scoring Engines',
-  'School MIS',
-  'Clinic Management',
-  'Event Hubs',
-];
-const SPECIALTIES = [
-  'Production Systems',
-  'Civic & LGU Portals',
-  'Live Scoring Engines',
-  'School & Clinic Apps',
-];
 const GsapHeroParallax = lazy(() => import('./motion/GsapHeroParallax'));
 
 export default function Hero() {
+  const { projects, identity, heroConfig } = usePortfolioData();
+  const specialties = heroConfig.specialties?.length ? heroConfig.specialties : ['Production Systems'];
+  const domains = heroConfig.domains?.length ? heroConfig.domains : ['Civic Portals', 'Athletic Scoring Engines', 'School MIS'];
+  const yearsInIt = Number(heroConfig.yearsInIt) || 10;
+
   const heroRef = useRef(null);
   const centerpieceRef = useRef(null);
   const [specialtyIndex, setSpecialtyIndex] = useState(0);
@@ -38,10 +30,10 @@ export default function Hero() {
       return undefined;
     }
     const timer = window.setInterval(() => {
-      setSpecialtyIndex((current) => (current + 1) % SPECIALTIES.length);
+      setSpecialtyIndex((current) => (current + 1) % specialties.length);
     }, 3000);
     return () => window.clearInterval(timer);
-  }, [reduced]);
+  }, [reduced, specialties.length]);
 
   useEffect(() => {
     const desktop = window.matchMedia('(min-width: 1024px)');
@@ -83,7 +75,7 @@ export default function Hero() {
               <span className="hero-title-line specialty-mask">
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.span
-                    key={SPECIALTIES[specialtyIndex]}
+                    key={specialties[specialtyIndex % specialties.length]}
                     className="hero-title-accent"
                     initial={reduced ? false : { y: '110%', rotateX: -65, opacity: 0 }}
                     animate={{ y: '0%', rotateX: 0, opacity: 1 }}
@@ -91,19 +83,19 @@ export default function Hero() {
                     transition={{ duration: reduced ? 0 : 0.58, ease: [0.16, 1, 0.3, 1] }}
                     aria-live="off"
                   >
-                    {SPECIALTIES[specialtyIndex]}
+                    {specialties[specialtyIndex % specialties.length]}
                   </motion.span>
                 </AnimatePresence>
               </span>
             </h1>
 
             <p className="hero-description">
-              {profile.identity.summary}
+              {identity.summary}
             </p>
 
             <div className="hero-actions">
               <motion.div ref={primaryRef} style={primaryStyle} className="magnetic-wrap">
-                <Link to="/projects" aria-label="Explore All Deployments" className="btn-gold-primary hero-cta border-beam">
+                <Link to="/projects" aria-label={`Explore ${projects.length} Deployments`} className="btn-gold-primary hero-cta border-beam">
                   <span className="hero-cta-label-full">Explore All Deployments</span>
                   <span className="hero-cta-label-compact" aria-hidden="true">Explore Work</span>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -123,8 +115,8 @@ export default function Hero() {
             </div>
 
             <div className="hero-metrics" aria-label="Professional highlights">
-              <div className="metric-item"><strong><Counter end={20} suffix="+" /></strong><span>Live Deployed Apps</span></div>
-              <div className="metric-item"><strong><Counter end={10} suffix="+" /></strong><span>Years in IT</span></div>
+              <div className="metric-item"><strong><Counter end={projects.length} suffix="+" /></strong><span>Live Deployed Apps</span></div>
+              <div className="metric-item"><strong><Counter end={yearsInIt} suffix="+" /></strong><span>Years in IT</span></div>
               <div className="metric-item"><strong><Counter end={4} /></strong><span>Core Domains</span></div>
               <div className="metric-item metric-location"><strong>Bohol, Philippines</strong><span>Guinacot, Guindulman</span></div>
             </div>
@@ -135,7 +127,7 @@ export default function Hero() {
           <span className="marquee-label">SYSTEMS ACROSS</span>
           <div className="marquee-window">
             <div className="marquee-track">
-              {[...SYSTEM_DOMAINS, ...SYSTEM_DOMAINS].map((domain, index) => (
+              {[...domains, ...domains].map((domain, index) => (
                 <span className="marquee-item" key={`${domain}-${index}`}><i aria-hidden="true" />{domain}</span>
               ))}
             </div>

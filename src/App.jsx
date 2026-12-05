@@ -4,7 +4,7 @@ import Header from './components/Header';
 import Footer from './components/Footer';
 import MobileFloatingNav from './components/MobileFloatingNav';
 import InstallAppPrompt from './components/InstallAppPrompt';
-import { useSiteSettings } from './hooks/useSiteSettings';
+import { PortfolioDataProvider, usePortfolioData } from './context/PortfolioDataContext';
 import HomePage from './pages/HomePage';
 import ProjectsPage from './pages/ProjectsPage';
 import AboutPage from './pages/AboutPage';
@@ -13,7 +13,7 @@ import ContactPage from './pages/ContactPage';
 const AdminPortal = lazy(() => import('./components/AdminPortal'));
 
 function AppShell() {
-  const { currentStatus, updateStatus } = useSiteSettings();
+  const { currentStatus } = usePortfolioData();
   const [adminOpen, setAdminOpen] = useState(false);
   const { pathname } = useLocation();
 
@@ -91,8 +91,6 @@ function AppShell() {
           <AdminPortal
             isOpen={adminOpen}
             onClose={handleCloseAdmin}
-            currentStatus={currentStatus}
-            onStatusUpdated={updateStatus}
           />
         </Suspense>
       )}
@@ -103,7 +101,9 @@ function AppShell() {
 export default function App() {
   return (
     <BrowserRouter>
-      <AppShell />
+      <PortfolioDataProvider>
+        <AppShell />
+      </PortfolioDataProvider>
     </BrowserRouter>
   );
 }

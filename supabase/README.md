@@ -14,6 +14,7 @@ This directory contains the database migration for the **Anthony Riel C. Diango 
 4. Copy and paste the entire contents of:
    - [`supabase/migrations/20261118000000_create_messages_table.sql`](./migrations/20261118000000_create_messages_table.sql)
    - [`supabase/migrations/20261118000001_create_site_settings_table.sql`](./migrations/20261118000001_create_site_settings_table.sql)
+   - [`supabase/migrations/20261205213903_create_portfolio_cms_tables.sql`](./migrations/20261205213903_create_portfolio_cms_tables.sql)
 5. Click **Run** (or press `Ctrl+Enter`).
 6. You will see a success message: `Success. No rows returned`.
 

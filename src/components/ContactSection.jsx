@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { profile } from '../data/profile';
+import { usePortfolioData } from '../context/PortfolioDataContext';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { RevealDiv } from '../hooks/useScrollReveal';
 
 export default function ContactSection({ currentStatus }) {
+  const { identity, contact } = usePortfolioData();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -49,7 +50,7 @@ export default function ContactSection({ currentStatus }) {
 
     if (!isSupabaseConfigured) {
       // Graceful fallback: launch default mail client
-      window.location.href = `mailto:${profile.contact.email}?subject=Project%20Inquiry%20from%20${encodeURIComponent(formData.name)}&body=${encodeURIComponent(formData.message)}`;
+      window.location.href = `mailto:${contact.email}?subject=Project%20Inquiry%20from%20${encodeURIComponent(formData.name)}&body=${encodeURIComponent(formData.message)}`;
       return;
     }
 
@@ -120,7 +121,7 @@ export default function ContactSection({ currentStatus }) {
 
               {/* Email Card */}
               <a
-                href={`mailto:${profile.contact.email}`}
+                href={`mailto:${contact.email}`}
                 className="p-5 rounded-lg bg-[#17191E] border border-[#292C32] hover:border-[#D6AD63] transition-all flex items-start gap-4 group block"
               >
                 <div className="w-10 h-10 rounded-md bg-[#1E2127] border border-[#292C32] flex items-center justify-center text-[#D6AD63] group-hover:scale-105 transition-transform shrink-0">
@@ -134,7 +135,7 @@ export default function ContactSection({ currentStatus }) {
                     Direct Email
                   </span>
                   <span className="font-mono text-sm font-semibold text-[#F2F0EB] group-hover:text-[#D6AD63] transition-colors break-all">
-                    {profile.contact.email}
+                    {contact.email}
                   </span>
                   <p className="text-xs text-[#A1A1AA] mt-1">
                     Typically responds within 24 hours
@@ -144,7 +145,7 @@ export default function ContactSection({ currentStatus }) {
 
               {/* Phone Card */}
               <a
-                href={`tel:${profile.contact.phone.replace(/\s+/g, '')}`}
+                href={`tel:${contact.phone.replace(/\s+/g, '')}`}
                 className="p-5 rounded-lg bg-[#17191E] border border-[#292C32] hover:border-[#D6AD63] transition-all flex items-start gap-4 group block"
               >
                 <div className="w-10 h-10 rounded-md bg-[#1E2127] border border-[#292C32] flex items-center justify-center text-[#D6AD63] group-hover:scale-105 transition-transform shrink-0">
@@ -157,7 +158,7 @@ export default function ContactSection({ currentStatus }) {
                     Phone / SMS
                   </span>
                   <span className="font-mono text-sm font-semibold text-[#F2F0EB] group-hover:text-[#D6AD63] transition-colors">
-                    {profile.contact.phone}
+                    {contact.phone}
                   </span>
                   <p className="text-xs text-[#A1A1AA] mt-1">
                     Call or send an SMS inquiry directly
@@ -167,7 +168,7 @@ export default function ContactSection({ currentStatus }) {
 
               {/* Facebook Card */}
               <a
-                href={profile.contact.facebook}
+                href={contact.facebook}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="p-5 rounded-lg bg-[#17191E] border border-[#292C32] hover:border-[#D6AD63] transition-all flex items-start gap-4 group block"
@@ -182,7 +183,7 @@ export default function ContactSection({ currentStatus }) {
                     Facebook Profile
                   </span>
                   <span className="font-mono text-sm font-semibold text-[#F2F0EB] group-hover:text-[#D6AD63] transition-colors">
-                    facebook.com/realnariel
+                    {contact.facebook.replace(/^https?:\/\/(www\.)?/, '')}
                   </span>
                   <p className="text-xs text-[#A1A1AA] mt-1">
                     Connect or message via Messenger
@@ -200,10 +201,10 @@ export default function ContactSection({ currentStatus }) {
                 </span>
               </div>
               <p className="text-sm font-semibold text-[#F2F0EB] mb-1">
-                {currentStatus || profile.identity.availability}
+                {currentStatus || identity.availability}
               </p>
               <p className="text-xs text-[#A1A1AA] leading-relaxed">
-                Based in Guinacot, Guindulman, Bohol, Philippines. Ready to collaborate across global timezones.
+                Based in {identity.location}. Ready to collaborate across global timezones.
               </p>
             </RevealDiv>
           </div>
@@ -225,7 +226,7 @@ export default function ContactSection({ currentStatus }) {
                   <span className="text-[#D6AD63] text-base font-bold">ℹ</span>
                   <p className="leading-relaxed">
                     The contact form is in direct-client mode. Submitting this form will automatically prepare an email to{' '}
-                    <strong className="text-[#D6AD63]">{profile.contact.email}</strong> with your provided details.
+                    <strong className="text-[#D6AD63]">{contact.email}</strong> with your provided details.
                   </p>
                 </div>
               )}

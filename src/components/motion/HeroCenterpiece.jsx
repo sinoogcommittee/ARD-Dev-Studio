@@ -2,10 +2,12 @@ import { motion } from 'motion/react';
 import { Activity, Code2, MapPin } from 'lucide-react';
 import { useMouseTilt } from '../../hooks/useMouseTilt';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { usePortfolioData } from '../../context/PortfolioDataContext';
 
 export default function HeroCenterpiece() {
   const reduced = useReducedMotion();
   const { tiltStyle, pointerHandlers } = useMouseTilt(6, { deviceOrientation: true });
+  const { projects } = usePortfolioData();
 
   return (
     <motion.div
@@ -21,7 +23,7 @@ export default function HeroCenterpiece() {
 
       <div className="telemetry-badge badge-live">
         <Activity size={13} strokeWidth={1.8} aria-hidden="true" />
-        <span><strong>20+</strong><small>LIVE SYSTEMS</small></span>
+        <span><strong>{projects.length}+</strong><small>LIVE SYSTEMS</small></span>
       </div>
       <div className="telemetry-badge badge-stack">
         <Code2 size={14} strokeWidth={1.8} aria-hidden="true" />

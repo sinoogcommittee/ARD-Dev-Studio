@@ -1,20 +1,32 @@
 import { useState, useMemo } from 'react';
-import { projects, PROJECT_CATEGORIES } from '../data/projects';
+import { PROJECT_CATEGORIES } from '../data/projects';
+import { usePortfolioData } from '../context/PortfolioDataContext';
 import ProjectCard from './ProjectCard';
 import ProjectModal from './ProjectModal';
 import { RevealDiv } from '../hooks/useScrollReveal';
 
 export default function ProjectGallery() {
+  const { projects } = usePortfolioData();
   const [activeFilter, setActiveFilter] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProject, setSelectedProject] = useState(null);
+
+  const categories = useMemo(() => {
+    const known = PROJECT_CATEGORIES.slice(1).filter((cat) =>
+      projects.some((p) => p.category === cat)
+    );
+    const dynamic = projects
+      .map((p) => p.category)
+      .filter((cat) => cat && !known.includes(cat));
+    return ['All', ...known, ...Array.from(new Set(dynamic))];
+  }, [projects]);
 
   // Sorted list: featured cross-domain projects first, then remainder
   const sortedProjects = useMemo(() => {
     const featured = projects.filter((p) => p.featured);
     const regular = projects.filter((p) => !p.featured);
     return [...featured, ...regular];
-  }, []);
+  }, [projects]);
 
   // Filtered by category + search query
   const filteredProjects = useMemo(() => {
@@ -66,7 +78,7 @@ export default function ProjectGallery() {
             aria-label="Filter projects by domain"
             className="flex flex-wrap gap-2"
           >
-            {PROJECT_CATEGORIES.map((category) => {
+            {categories.map((category) => {
               const count =
                 category === 'All'
                   ? projects.length
