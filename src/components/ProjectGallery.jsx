@@ -1,25 +1,14 @@
 import { useState, useMemo } from 'react';
-import { PROJECT_CATEGORIES } from '../data/projects';
 import { usePortfolioData } from '../context/PortfolioDataContext';
 import ProjectCard from './ProjectCard';
 import ProjectModal from './ProjectModal';
 import { RevealDiv } from '../hooks/useScrollReveal';
 
 export default function ProjectGallery() {
-  const { projects } = usePortfolioData();
+  const { projects, projectCategories } = usePortfolioData();
   const [activeFilter, setActiveFilter] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProject, setSelectedProject] = useState(null);
-
-  const categories = useMemo(() => {
-    const known = PROJECT_CATEGORIES.slice(1).filter((cat) =>
-      projects.some((p) => p.category === cat)
-    );
-    const dynamic = projects
-      .map((p) => p.category)
-      .filter((cat) => cat && !known.includes(cat));
-    return ['All', ...known, ...Array.from(new Set(dynamic))];
-  }, [projects]);
 
   // Sorted list: featured cross-domain projects first, then remainder
   const sortedProjects = useMemo(() => {
@@ -37,7 +26,7 @@ export default function ProjectGallery() {
         !searchQuery.trim() ||
         project.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
         project.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        project.stack.some((tech) =>
+        (project.stack || []).some((tech) =>
           tech.toLowerCase().includes(searchQuery.toLowerCase())
         );
 
@@ -65,7 +54,7 @@ export default function ProjectGallery() {
             Production Systems &amp; Web Applications
           </h2>
           <p className="text-base sm:text-lg text-[#A1A1AA] leading-relaxed">
-            All 20 production applications deployed live on the web, spanning healthcare,
+            All {projects.length} production applications deployed live on the web, spanning healthcare,
             civic governance, sports tabulation, and educational platforms. Click any card to inspect architecture.
           </p>
         </RevealDiv>
@@ -78,7 +67,7 @@ export default function ProjectGallery() {
             aria-label="Filter projects by domain"
             className="flex flex-wrap gap-2"
           >
-            {categories.map((category) => {
+            {projectCategories.map((category) => {
               const count =
                 category === 'All'
                   ? projects.length

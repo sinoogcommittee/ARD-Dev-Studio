@@ -11,11 +11,7 @@ import { useReducedMotion } from '../hooks/useReducedMotion';
 const GsapHeroParallax = lazy(() => import('./motion/GsapHeroParallax'));
 
 export default function Hero() {
-  const { projects, identity, heroConfig } = usePortfolioData();
-  const specialties = heroConfig.specialties?.length ? heroConfig.specialties : ['Production Systems'];
-  const domains = heroConfig.domains?.length ? heroConfig.domains : ['Civic Portals', 'Athletic Scoring Engines', 'School MIS'];
-  const yearsInIt = Number(heroConfig.yearsInIt) || 10;
-
+  const { projects, identity, heroConfig, projectCategories } = usePortfolioData();
   const heroRef = useRef(null);
   const centerpieceRef = useRef(null);
   const [specialtyIndex, setSpecialtyIndex] = useState(0);
@@ -24,8 +20,16 @@ export default function Hero() {
   const { ref: secondaryRef, style: secondaryStyle } = useMagnetic(0.12);
   const [enableDesktopParallax, setEnableDesktopParallax] = useState(false);
 
+  const specialties = heroConfig?.specialties?.length
+    ? heroConfig.specialties
+    : ['Production Systems'];
+  const domains = heroConfig?.domains?.length
+    ? heroConfig.domains
+    : ['Civic Portals', 'Athletic Scoring Engines', 'School MIS', 'Clinic Management', 'Event Hubs'];
+  const domainCount = Math.max(projectCategories.length - 1, 1);
+
   useEffect(() => {
-    if (reduced) {
+    if (reduced || specialties.length <= 1) {
       setSpecialtyIndex(0);
       return undefined;
     }
@@ -43,11 +47,7 @@ export default function Hero() {
     return () => desktop.removeEventListener?.('change', update);
   }, [reduced]);
 
-  const scrollTo = (href) => (event) => {
-    event.preventDefault();
-    const behavior = reduced ? 'auto' : 'smooth';
-    document.querySelector(href)?.scrollIntoView({ behavior, block: 'start' });
-  };
+  const activeSpecialty = specialties[specialtyIndex % specialties.length] || '';
 
   return (
     <section
@@ -75,7 +75,7 @@ export default function Hero() {
               <span className="hero-title-line specialty-mask">
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.span
-                    key={specialties[specialtyIndex % specialties.length]}
+                    key={activeSpecialty}
                     className="hero-title-accent"
                     initial={reduced ? false : { y: '110%', rotateX: -65, opacity: 0 }}
                     animate={{ y: '0%', rotateX: 0, opacity: 1 }}
@@ -83,7 +83,7 @@ export default function Hero() {
                     transition={{ duration: reduced ? 0 : 0.58, ease: [0.16, 1, 0.3, 1] }}
                     aria-live="off"
                   >
-                    {specialties[specialtyIndex % specialties.length]}
+                    {activeSpecialty}
                   </motion.span>
                 </AnimatePresence>
               </span>
@@ -116,9 +116,9 @@ export default function Hero() {
 
             <div className="hero-metrics" aria-label="Professional highlights">
               <div className="metric-item"><strong><Counter end={projects.length} suffix="+" /></strong><span>Live Deployed Apps</span></div>
-              <div className="metric-item"><strong><Counter end={yearsInIt} suffix="+" /></strong><span>Years in IT</span></div>
-              <div className="metric-item"><strong><Counter end={4} /></strong><span>Core Domains</span></div>
-              <div className="metric-item metric-location"><strong>Bohol, Philippines</strong><span>Guinacot, Guindulman</span></div>
+              <div className="metric-item"><strong><Counter end={Number(identity.yearsInIt) || 10} suffix="+" /></strong><span>Years in IT</span></div>
+              <div className="metric-item"><strong><Counter end={domainCount} /></strong><span>Core Domains</span></div>
+              <div className="metric-item metric-location"><strong>Bohol, Philippines</strong><span>{identity.location}</span></div>
             </div>
           </div>
         </div>

@@ -11,13 +11,12 @@ export default function HomePage({ currentStatus }) {
   const highlightProjects = useMemo(() => {
     const flagged = projects.filter((p) => p.highlight);
     if (flagged.length > 0) return flagged;
-    const featured = projects.filter((p) => p.featured);
-    return (featured.length > 0 ? featured : projects).slice(0, 4);
+    return projects.filter((p) => p.featured).slice(0, 4);
   }, [projects]);
 
   const homeSkills = useMemo(() => {
     const flagged = skills.filter((s) => s.showOnHome);
-    return (flagged.length > 0 ? flagged : skills).slice(0, 18);
+    return flagged.length > 0 ? flagged : skills.slice(0, 18);
   }, [skills]);
 
   const [activeSlide, setActiveSlide] = useState(0);
@@ -120,12 +119,14 @@ export default function HomePage({ currentStatus }) {
   };
 
   const handlePrev = () => {
+    if (highlightProjects.length === 0) return;
     const base = pendingTargetRef.current ?? activeSlide;
     const prevIndex = (base - 1 + highlightProjects.length) % highlightProjects.length;
     scrollToSlide(prevIndex);
   };
 
   const handleNext = () => {
+    if (highlightProjects.length === 0) return;
     const base = pendingTargetRef.current ?? activeSlide;
     const nextIndex = (base + 1) % highlightProjects.length;
     scrollToSlide(nextIndex);
@@ -183,7 +184,7 @@ export default function HomePage({ currentStatus }) {
             </div>
           </RevealDiv>
 
-          {/* ── Desktop & Tablet View (Balanced 2x2 Showcase of 4 Highlight Projects) ── */}
+          {/* ── Desktop & Tablet View (Balanced 2x2 Showcase of Highlight Projects) ── */}
           <div className="hidden sm:grid sm:grid-cols-2 gap-6">
             {highlightProjects.map((project, i) => (
               <RevealDiv key={project.id} style={{ transitionDelay: `${i * 80}ms` }} className="h-full">
@@ -221,7 +222,7 @@ export default function HomePage({ currentStatus }) {
 
                   <div>
                     <div className="flex flex-wrap gap-1.5 mb-4">
-                      {project.stack.slice(0, 3).map((tech) => (
+                      {(project.stack || []).slice(0, 3).map((tech) => (
                         <span key={tech} className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#17191E] border border-[#292C32] text-[#A1A1AA]">
                           {tech}
                         </span>
@@ -308,7 +309,7 @@ export default function HomePage({ currentStatus }) {
                     </p>
 
                     <div className="flex flex-wrap gap-1.5 mb-5">
-                      {project.stack.map((tech) => (
+                      {(project.stack || []).map((tech) => (
                         <span key={tech} className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#17191E] border border-[#292C32] text-[#D6AD63]">
                           {tech}
                         </span>
@@ -341,50 +342,52 @@ export default function HomePage({ currentStatus }) {
             </p>
 
             {/* Carousel Controls & Pagination Markers */}
-            <div className="flex items-center justify-between mt-3 px-1">
-              <button
-                type="button"
-                onClick={handlePrev}
-                aria-label="Previous highlight project"
-                className="w-9 h-9 rounded-lg bg-[#101114] border border-[#292C32] text-[#F2F0EB] hover:border-[#D6AD63] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D6AD63] flex items-center justify-center transition-colors touch-manipulation"
-              >
-                ←
-              </button>
+            {highlightProjects.length > 1 && (
+              <div className="flex items-center justify-between mt-3 px-1">
+                <button
+                  type="button"
+                  onClick={handlePrev}
+                  aria-label="Previous highlight project"
+                  className="w-9 h-9 rounded-lg bg-[#101114] border border-[#292C32] text-[#F2F0EB] hover:border-[#D6AD63] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D6AD63] flex items-center justify-center transition-colors touch-manipulation"
+                >
+                  ←
+                </button>
 
-              <nav aria-label="Choose a slide" className="flex items-center gap-1">
-                {highlightProjects.map((project, i) => {
-                  const isCurrent = activeSlide === i;
-                  return (
-                    <button
-                      key={project.id}
-                      type="button"
-                      aria-current={isCurrent ? 'true' : undefined}
-                      aria-label={`Go to slide ${i + 1}: ${project.title}`}
-                      onClick={() => scrollToSlide(i)}
-                      className="min-w-[24px] min-h-[24px] p-1.5 flex items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D6AD63] touch-manipulation cursor-pointer"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`block h-2 rounded-full transition-all duration-300 ${
-                          isCurrent
-                            ? 'w-6 bg-[#D6AD63] ring-1 ring-[#F3DEAB]/60'
-                            : 'w-2 bg-[#3F434D] hover:bg-[#71717A]'
-                        }`}
-                      />
-                    </button>
-                  );
-                })}
-              </nav>
+                <nav aria-label="Choose a slide" className="flex items-center gap-1">
+                  {highlightProjects.map((project, i) => {
+                    const isCurrent = activeSlide === i;
+                    return (
+                      <button
+                        key={project.id}
+                        type="button"
+                        aria-current={isCurrent ? 'true' : undefined}
+                        aria-label={`Go to slide ${i + 1}: ${project.title}`}
+                        onClick={() => scrollToSlide(i)}
+                        className="min-w-[24px] min-h-[24px] p-1.5 flex items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D6AD63] touch-manipulation cursor-pointer"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`block h-2 rounded-full transition-all duration-300 ${
+                            isCurrent
+                              ? 'w-6 bg-[#D6AD63] ring-1 ring-[#F3DEAB]/60'
+                              : 'w-2 bg-[#3F434D] hover:bg-[#71717A]'
+                          }`}
+                        />
+                      </button>
+                    );
+                  })}
+                </nav>
 
-              <button
-                type="button"
-                onClick={handleNext}
-                aria-label="Next highlight project"
-                className="w-9 h-9 rounded-lg bg-[#101114] border border-[#292C32] text-[#F2F0EB] hover:border-[#D6AD63] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D6AD63] flex items-center justify-center transition-colors touch-manipulation"
-              >
-                →
-              </button>
-            </div>
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  aria-label="Next highlight project"
+                  className="w-9 h-9 rounded-lg bg-[#101114] border border-[#292C32] text-[#F2F0EB] hover:border-[#D6AD63] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D6AD63] flex items-center justify-center transition-colors touch-manipulation"
+                >
+                  →
+                </button>
+              </div>
+            )}
           </div>
 
           {/* ── Below the highlights: Explore All Projects CTA ────── */}
@@ -477,7 +480,7 @@ export default function HomePage({ currentStatus }) {
                       >
                         <div className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center transition-transform duration-300 group-hover/skill:scale-110">
                           {skill.iconUrl ? (
-                            <img src={skill.iconUrl} alt="" className="w-full h-full object-contain" aria-hidden="true" />
+                            <img src={skill.iconUrl} alt="" className="w-full h-full object-contain rounded-sm" aria-hidden="true" />
                           ) : (
                             <IconComponent className="w-full h-full object-contain" aria-hidden="true" />
                           )}
@@ -531,7 +534,7 @@ export default function HomePage({ currentStatus }) {
               Let's Build Something Together
             </h2>
             <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed mb-8">
-              Open to project-based, freelance, part-time, or full-time remote roles. Reach out through any channel below.
+              Open to {currentStatus || identity.availability}. Reach out through any channel below.
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-8">

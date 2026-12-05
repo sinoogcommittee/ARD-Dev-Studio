@@ -76,6 +76,9 @@ const requiredCmsTokens = [
   'create table if not exists public.portfolio_config',
   'alter table public.portfolio_projects enable row level security',
   'alter table public.portfolio_skills enable row level security',
+  'alter table public.portfolio_experience enable row level security',
+  'alter table public.portfolio_education enable row level security',
+  'alter table public.portfolio_config enable row level security',
 ];
 
 for (const token of requiredCmsTokens) {

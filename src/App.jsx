@@ -13,7 +13,7 @@ import ContactPage from './pages/ContactPage';
 const AdminPortal = lazy(() => import('./components/AdminPortal'));
 
 function AppShell() {
-  const { currentStatus } = usePortfolioData();
+  const { currentStatus, updateStatus } = usePortfolioData();
   const [adminOpen, setAdminOpen] = useState(false);
   const { pathname } = useLocation();
 
@@ -91,6 +91,8 @@ function AppShell() {
           <AdminPortal
             isOpen={adminOpen}
             onClose={handleCloseAdmin}
+            currentStatus={currentStatus}
+            onStatusUpdated={updateStatus}
           />
         </Suspense>
       )}

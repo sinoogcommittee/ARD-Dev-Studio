@@ -1,42 +1,71 @@
 import { useState, useEffect, useCallback } from 'react';
+import {
+  Mail,
+  LayoutGrid,
+  Cpu,
+  Briefcase,
+  Settings,
+  RefreshCw,
+  LogOut,
+  X,
+  Lock,
+} from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { usePortfolioData } from '../context/PortfolioDataContext';
-import AdminProjectsTab from './admin/AdminProjectsTab';
-import AdminSkillsTab from './admin/AdminSkillsTab';
-import AdminAboutTab from './admin/AdminAboutTab';
-import AdminSiteConfigTab from './admin/AdminSiteConfigTab';
+import ProjectsManager from './admin/ProjectsManager';
+import SkillsManager from './admin/SkillsManager';
+import AboutManager from './admin/AboutManager';
+import SiteSettingsManager from './admin/SiteSettingsManager';
+
+const ADMIN_TABS = [
+  { id: 'inbox', label: 'Inquiries', icon: Mail },
+  { id: 'projects', label: 'Projects', icon: LayoutGrid },
+  { id: 'skills', label: 'Skills', icon: Cpu },
+  { id: 'about', label: 'About & Resume', icon: Briefcase },
+  { id: 'settings', label: 'Site Settings', icon: Settings },
+];
 
 export default function AdminPortal({ isOpen, onClose }) {
-  const { contact, cmsTablesReady, refreshAll } = usePortfolioData();
+  const { projects, skills, identity, cmsReady, refreshAll } = usePortfolioData();
+
   const [session, setSession] = useState(null);
   const [authMode, setAuthMode] = useState('signin'); // 'signin' | 'signup'
-  const [email, setEmail] = useState(contact.email);
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
 
   // Dashboard state
-  const [activeTab, setActiveTab] = useState('inbox'); // 'inbox' | 'projects' | 'skills' | 'about' | 'settings'
+  const [activeTab, setActiveTab] = useState('inbox');
   const [messages, setMessages] = useState([]);
   const [messagesLoading, setMessagesLoading] = useState(false);
   const [messageFilter, setMessageFilter] = useState('all'); // 'all' | 'new' | 'read'
+  const [toast, setToast] = useState(null); // { type: 'success'|'error', text: string }
+
+  const notify = useCallback((type, text) => {
+    setToast({ type, text });
+    window.clearTimeout(window.__ardAdminToastTimer);
+    window.__ardAdminToastTimer = window.setTimeout(() => {
+      setToast(null);
+    }, 4000);
+  }, []);
 
   // Check auth session
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return;
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
+    supabase.auth.getSession().then(({ data: { session: s } }) => {
+      setSession(s);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, s) => {
+      setSession(s);
     });
 
     return () => subscription.unsubscribe();
   }, []);
 
-  // Fetch messages when authenticated and tab is inbox
+  // Fetch messages when authenticated
   const fetchMessages = useCallback(async () => {
     if (!session || !isSupabaseConfigured || !supabase) return;
 
@@ -62,8 +91,9 @@ export default function AdminPortal({ isOpen, onClose }) {
   useEffect(() => {
     if (isOpen && session) {
       fetchMessages();
+      refreshAll();
     }
-  }, [isOpen, session, fetchMessages]);
+  }, [isOpen, session, fetchMessages, refreshAll]);
 
   // Handle ESC key to close
   useEffect(() => {
@@ -90,6 +120,10 @@ export default function AdminPortal({ isOpen, onClose }) {
   // Auth Submit
   const handleAuthSubmit = async (e) => {
     e.preventDefault();
+    if (!supabase) {
+      setAuthError('Supabase is not configured in environment variables.');
+      return;
+    }
     setAuthError('');
     setAuthLoading(true);
 
@@ -151,9 +185,11 @@ export default function AdminPortal({ isOpen, onClose }) {
       const { error } = await supabase.from('messages').delete().eq('id', id);
       if (!error) {
         setMessages((prev) => prev.filter((m) => m.id !== id));
+        notify('success', 'Inquiry deleted.');
       }
     } catch (err) {
       console.error('Error deleting message:', err);
+      notify('error', 'Failed to delete inquiry.');
     }
   };
 
@@ -171,31 +207,31 @@ export default function AdminPortal({ isOpen, onClose }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="admin-portal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-5 bg-black/85 backdrop-blur-md animate-fade-in"
     >
-      <div className="relative w-full max-w-5xl max-h-[92vh] flex flex-col rounded-2xl bg-[#14161B] border border-[#292C32] shadow-[0_20px_60px_rgba(0,0,0,0.8)] overflow-hidden">
+      <div className="relative w-full max-w-5xl max-h-[94vh] flex flex-col rounded-2xl bg-[#14161B] border border-[#292C32] shadow-[0_20px_60px_rgba(0,0,0,0.8)] overflow-hidden">
         
         {/* Top Header Bar */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#292C32] bg-[#101114]">
+        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-[#292C32] bg-[#101114] shrink-0">
           <div className="flex items-center gap-3">
             <div className="h-8 w-12 rounded overflow-hidden border border-[#D6AD63]/40 bg-black flex items-center justify-center shrink-0 p-0.5">
               <img src="/images/logo.jpg" alt="ARD" className="w-full h-full object-contain" />
             </div>
             <div>
               <h2 id="admin-portal-title" className="font-display font-bold text-base text-[#F2F0EB]">
-                ARD Dev Studio Portal
+                {identity.brandName} Portal
               </h2>
               <span className="font-mono text-[10px] text-[#A1A1AA] uppercase tracking-wider block">
-                Private Management Console
+                Full Portfolio CMS &amp; Inquiries Console
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             {session && (
               <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded bg-[#17191E] border border-[#292C32] text-xs font-mono text-[#A1A1AA]">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                <span className="truncate max-w-[160px]">{session.user.email}</span>
+                <span className="truncate max-w-[180px]">{session.user.email}</span>
               </div>
             )}
 
@@ -203,9 +239,10 @@ export default function AdminPortal({ isOpen, onClose }) {
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="text-xs font-mono px-3 py-1.5 rounded bg-[#1E2127] border border-[#292C32] text-[#A1A1AA] hover:text-[#F2F0EB] hover:border-red-500/50 transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 rounded bg-[#1E2127] border border-[#292C32] text-[#A1A1AA] hover:text-[#F2F0EB] hover:border-red-500/50 transition-colors"
               >
-                Sign Out
+                <LogOut size={13} />
+                <span className="hidden xs:inline">Sign Out</span>
               </button>
             )}
 
@@ -215,10 +252,7 @@ export default function AdminPortal({ isOpen, onClose }) {
               aria-label="Close portal"
               className="p-1.5 rounded-lg text-[#A1A1AA] hover:text-[#F2F0EB] hover:bg-[#1E2127] transition-colors"
             >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="18" y1="6" x2="6" y2="18"></line>
-                <line x1="6" y1="6" x2="18" y2="18"></line>
-              </svg>
+              <X size={20} />
             </button>
           </div>
         </div>
@@ -228,16 +262,13 @@ export default function AdminPortal({ isOpen, onClose }) {
           <div className="p-6 sm:p-12 overflow-y-auto max-w-md mx-auto w-full">
             <div className="text-center mb-8">
               <div className="w-12 h-12 rounded-xl bg-[#1E2127] border border-[#D6AD63]/40 flex items-center justify-center mx-auto mb-4 text-[#D6AD63]">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                </svg>
+                <Lock size={22} />
               </div>
               <h3 className="font-display text-xl font-bold text-[#F2F0EB] mb-2">
                 {authMode === 'signin' ? 'Studio Owner Sign In' : 'Create Admin Credentials'}
               </h3>
               <p className="text-xs text-[#A1A1AA]">
-                Enter your Supabase credentials to access inquiries and manage site availability.
+                Sign in with your Supabase admin account to manage projects, skills, resume details, site settings, and inquiries.
               </p>
             </div>
 
@@ -255,6 +286,7 @@ export default function AdminPortal({ isOpen, onClose }) {
                 <input
                   type="email"
                   required
+                  placeholder="Enter admin email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-lg bg-[#101114] border border-[#292C32] text-sm text-[#F2F0EB] focus:outline-none focus:border-[#D6AD63] transition-colors"
@@ -303,51 +335,73 @@ export default function AdminPortal({ isOpen, onClose }) {
         ) : (
           /* Authenticated Dashboard View */
           <div className="flex-1 flex flex-col overflow-hidden">
-            {!cmsTablesReady && (
-              <div className="px-6 py-2.5 bg-amber-950/50 border-b border-amber-500/40 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-200">
-                <span>
-                  Database CMS tables are not yet initialized on Supabase. Run{' '}
-                  <code className="font-mono text-amber-300">supabase/migrations/20261205213903_create_portfolio_cms_tables.sql</code>{' '}
-                  in Supabase SQL Editor to enable full CRUD persistence.
-                </span>
-                <button
-                  type="button"
-                  onClick={refreshAll}
-                  className="px-2.5 py-1 rounded bg-amber-500/20 border border-amber-400/40 text-[11px] font-mono text-amber-200 hover:bg-amber-500/30"
-                >
-                  Recheck DB
+            
+            {/* Navigation Tabs Bar */}
+            <div className="flex items-center gap-1 px-4 sm:px-6 pt-2 border-b border-[#292C32] bg-[#101114] overflow-x-auto shrink-0">
+              {ADMIN_TABS.map(({ id, label, icon: Icon }) => {
+                const active = activeTab === id;
+                const badge =
+                  id === 'inbox' && unreadCount > 0
+                    ? unreadCount
+                    : id === 'projects'
+                      ? projects.length
+                      : id === 'skills'
+                        ? skills.length
+                        : null;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setActiveTab(id)}
+                    className={`flex items-center gap-2 px-3.5 py-3 text-xs font-mono uppercase tracking-wider font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                      active
+                        ? 'border-[#D6AD63] text-[#D6AD63]'
+                        : 'border-transparent text-[#A1A1AA] hover:text-[#F2F0EB]'
+                    }`}
+                  >
+                    <Icon size={14} aria-hidden="true" />
+                    <span>{label}</span>
+                    {badge !== null && (
+                      <span
+                        className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                          id === 'inbox' && unreadCount > 0
+                            ? 'bg-[#D6AD63] text-black'
+                            : 'bg-[#1E2127] text-[#A1A1AA]'
+                        }`}
+                      >
+                        {badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Notification Toast */}
+            {toast && (
+              <div
+                role="status"
+                aria-live="polite"
+                className={`mx-6 mt-4 px-4 py-2.5 rounded-lg text-xs font-mono flex items-center justify-between gap-2 shrink-0 border ${
+                  toast.type === 'error'
+                    ? 'bg-red-950/50 border-red-500/40 text-red-200'
+                    : 'bg-emerald-950/50 border-emerald-500/40 text-emerald-200'
+                }`}
+              >
+                <span>{toast.text}</span>
+                <button type="button" onClick={() => setToast(null)} className="opacity-70 hover:opacity-100">
+                  ✕
                 </button>
               </div>
             )}
 
-            {/* Tabs Bar */}
-            <div className="flex items-center gap-1 px-6 pt-2 border-b border-[#292C32] bg-[#101114] overflow-x-auto shrink-0">
-              {[
-                { key: 'inbox', label: 'Inquiries', badge: unreadCount },
-                { key: 'projects', label: 'Projects' },
-                { key: 'skills', label: 'Skills & Logos' },
-                { key: 'about', label: 'About & Resume' },
-                { key: 'settings', label: 'Site & Profile' },
-              ].map((tab) => (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => setActiveTab(tab.key)}
-                  className={`flex items-center gap-2 px-3.5 py-3 text-xs font-mono uppercase tracking-wider font-semibold border-b-2 transition-colors whitespace-nowrap ${
-                    activeTab === tab.key
-                      ? 'border-[#D6AD63] text-[#D6AD63]'
-                      : 'border-transparent text-[#A1A1AA] hover:text-[#F2F0EB]'
-                  }`}
-                >
-                  <span>{tab.label}</span>
-                  {tab.badge > 0 && (
-                    <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-[#D6AD63] text-black font-bold">
-                      {tab.badge}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </div>
+            {/* Schema Notice if CMS migration hasn't been pushed yet */}
+            {!cmsReady && activeTab !== 'inbox' && (
+              <div className="mx-6 mt-4 p-3.5 rounded-lg bg-amber-950/40 border border-amber-500/40 text-xs text-amber-200 shrink-0">
+                <strong className="font-mono uppercase text-[11px] block mb-1">Database Tables Pending Migration</strong>
+                Run the Supabase CMS migration (<code>20261205213903_create_portfolio_cms_tables.sql</code>) so live edits persist to PostgreSQL.
+              </div>
+            )}
 
             {/* Tab 1: Inbox Content */}
             {activeTab === 'inbox' && (
@@ -382,20 +436,7 @@ export default function AdminPortal({ isOpen, onClose }) {
                     disabled={messagesLoading}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#1E2127] border border-[#292C32] text-xs font-mono text-[#A1A1AA] hover:text-[#F2F0EB] transition-colors"
                   >
-                    <svg
-                      width="13"
-                      height="13"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className={messagesLoading ? 'animate-spin' : ''}
-                    >
-                      <polyline points="23 4 23 10 17 10"></polyline>
-                      <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
-                    </svg>
+                    <RefreshCw size={13} className={messagesLoading ? 'animate-spin' : ''} />
                     <span>Refresh</span>
                   </button>
                 </div>
@@ -470,7 +511,7 @@ export default function AdminPortal({ isOpen, onClose }) {
                               type="button"
                               onClick={() => {
                                 navigator.clipboard.writeText(msg.email);
-                                alert(`Copied ${msg.email} to clipboard!`);
+                                notify('success', `Copied ${msg.email} to clipboard.`);
                               }}
                               className="px-2.5 py-1.5 rounded bg-[#1E2127] border border-[#292C32] text-[#A1A1AA] hover:text-[#F2F0EB]"
                             >
@@ -514,16 +555,16 @@ export default function AdminPortal({ isOpen, onClose }) {
             )}
 
             {/* Tab 2: Projects CRUD */}
-            {activeTab === 'projects' && <AdminProjectsTab />}
+            {activeTab === 'projects' && <ProjectsManager onNotify={notify} />}
 
             {/* Tab 3: Skills CRUD */}
-            {activeTab === 'skills' && <AdminSkillsTab />}
+            {activeTab === 'skills' && <SkillsManager onNotify={notify} />}
 
-            {/* Tab 4: About, Experience & Education CRUD */}
-            {activeTab === 'about' && <AdminAboutTab />}
+            {/* Tab 4: About & Resume CRUD */}
+            {activeTab === 'about' && <AboutManager onNotify={notify} />}
 
-            {/* Tab 5: Site, Profile & Availability Config */}
-            {activeTab === 'settings' && <AdminSiteConfigTab />}
+            {/* Tab 5: Site Settings & Status */}
+            {activeTab === 'settings' && <SiteSettingsManager onNotify={notify} />}
 
           </div>
         )}

@@ -3,8 +3,10 @@ import { usePortfolioData } from '../context/PortfolioDataContext';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { RevealDiv } from '../hooks/useScrollReveal';
 
-export default function ContactSection({ currentStatus }) {
-  const { identity, contact } = usePortfolioData();
+export default function ContactSection({ currentStatus: propStatus }) {
+  const { identity, contact, currentStatus: contextStatus } = usePortfolioData();
+  const activeStatus = propStatus || contextStatus || identity.availability;
+
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -75,7 +77,7 @@ export default function ContactSection({ currentStatus }) {
       console.error('Contact submission error:', err);
       setStatus('error');
       setErrorMessage(
-        'Unable to send message via database. Please email directly at rieldiango24@gmail.com'
+        `Unable to send message via database. Please email directly at ${contact.email}`
       );
     }
   };
@@ -201,7 +203,7 @@ export default function ContactSection({ currentStatus }) {
                 </span>
               </div>
               <p className="text-sm font-semibold text-[#F2F0EB] mb-1">
-                {currentStatus || identity.availability}
+                {activeStatus}
               </p>
               <p className="text-xs text-[#A1A1AA] leading-relaxed">
                 Based in {identity.location}. Ready to collaborate across global timezones.
@@ -244,7 +246,7 @@ export default function ContactSection({ currentStatus }) {
                     Message Sent Successfully
                   </h4>
                   <p className="text-sm text-[#A1A1AA] max-w-md mx-auto mb-6">
-                    Thank you for reaching out. Your inquiry has been received and Anthony Riel C. Diango will be in touch shortly.
+                    Thank you for reaching out. Your inquiry has been received and {identity.name} will be in touch shortly.
                   </p>
                   <button
                     onClick={() => setStatus('idle')}

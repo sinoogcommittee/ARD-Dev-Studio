@@ -3,8 +3,8 @@ import { usePortfolioData } from '../context/PortfolioDataContext';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 
 export default function Footer({ currentStatus, onOpenAdmin }) {
-  const currentYear = new Date().getFullYear();
   const { identity, contact } = usePortfolioData();
+  const currentYear = new Date().getFullYear();
   const { canInstall, isInstalled, installApp } = usePWAInstall();
 
   return (
@@ -21,7 +21,7 @@ export default function Footer({ currentStatus, onOpenAdmin }) {
               <div className="h-9 w-14 rounded-lg overflow-hidden bg-[#101114] border border-[#D6AD63]/40 flex items-center justify-center shadow-[0_0_12px_rgba(214,173,99,0.2)] shrink-0 p-0.5">
                 <img
                   src="/images/logo.jpg"
-                  alt="ARD Dev Studio Logo"
+                  alt={`${identity.brandName} Logo`}
                   className="w-full h-full object-contain"
                 />
               </div>
@@ -128,7 +128,7 @@ export default function Footer({ currentStatus, onOpenAdmin }) {
                 type="button"
                 onClick={installApp}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#17191E] border border-[#D6AD63]/50 text-[11px] text-[#D6AD63] hover:bg-[#D6AD63]/10 hover:border-[#D6AD63] transition-colors"
-                title="Install ARD Dev Studio application on your device"
+                title={`Install ${identity.brandName} application on your device`}
               >
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>

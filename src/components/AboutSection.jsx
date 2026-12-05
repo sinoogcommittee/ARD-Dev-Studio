@@ -48,39 +48,50 @@ const CATEGORY_CONFIG = [
   },
 ];
 
-const AI_WORKFLOW_CATEGORY = 'AI-Assisted Engineering Workflows';
+function SkillLogoRenderer({ skill }) {
+  if (skill.iconUrl) {
+    return (
+      <img
+        src={skill.iconUrl}
+        alt=""
+        className="w-full h-full object-contain rounded-sm"
+        aria-hidden="true"
+      />
+    );
+  }
+  const meta = getSkillMeta(skill.iconKey || skill.name);
+  const SkillLogo = meta.Icon;
+  return <SkillLogo className="w-full h-full object-contain" aria-hidden="true" />;
+}
 
 export default function AboutSection() {
   const { identity, skills, experience, degrees, credentials } = usePortfolioData();
 
-  const skillCategories = useMemo(() => {
-    const knownTitles = CATEGORY_CONFIG.map((c) => c.title);
-    const extraTitles = Array.from(
-      new Set(
-        skills
-          .map((s) => s.category)
-          .filter((cat) => cat && cat !== AI_WORKFLOW_CATEGORY && !knownTitles.includes(cat))
-      )
+  const groupedCategories = useMemo(() => {
+    const primaryTitles = CATEGORY_CONFIG.map((c) => c.title);
+    const extraTitles = [...new Set(skills.map((s) => s.category))].filter(
+      (cat) => cat !== 'AI-Assisted Engineering Workflows' && !primaryTitles.includes(cat)
     );
 
-    const groups = [
-      ...CATEGORY_CONFIG.map((cfg) => ({
-        ...cfg,
-        items: skills.filter((s) => s.category === cfg.title),
-      })),
+    const allCats = [
+      ...CATEGORY_CONFIG,
       ...extraTitles.map((title) => ({
         title,
-        subtitle: 'Specialized technical capabilities',
-        icon: CATEGORY_CONFIG[0].icon,
-        items: skills.filter((s) => s.category === title),
+        subtitle: 'Technical specialization',
+        icon: CATEGORY_CONFIG[1].icon,
       })),
     ];
 
-    return groups.filter((g) => g.items.length > 0);
+    return allCats
+      .map((cat) => ({
+        ...cat,
+        items: skills.filter((s) => s.category === cat.title),
+      }))
+      .filter((cat) => cat.items.length > 0);
   }, [skills]);
 
   const aiWorkflowSkills = useMemo(
-    () => skills.filter((s) => s.category === AI_WORKFLOW_CATEGORY),
+    () => skills.filter((s) => s.category === 'AI-Assisted Engineering Workflows'),
     [skills]
   );
 
@@ -126,7 +137,7 @@ export default function AboutSection() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {skillCategories.map(({ title, subtitle, items, icon }, index) => (
+            {groupedCategories.map(({ title, subtitle, items, icon }, index) => (
               <RevealDiv
                 key={title}
                 delay={index * 60}
@@ -148,8 +159,6 @@ export default function AboutSection() {
 
                 <ul className={`grid gap-2.5 p-0 m-0 list-none flex-1 content-start ${items.length <= 4 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
                   {items.map((skill, skillIdx) => {
-                    const meta = getSkillMeta(skill.iconKey || skill.name);
-                    const SkillLogo = meta.Icon;
                     const isOddTail = items.length > 4 && items.length % 2 === 1 && skillIdx === items.length - 1;
                     return (
                       <li
@@ -157,11 +166,7 @@ export default function AboutSection() {
                         className={`group/skill-item flex items-center gap-3 p-2.5 rounded-lg bg-[#101114]/90 border border-[#292C32]/80 hover:border-[#D6AD63]/45 transition-colors ${isOddTail ? 'sm:col-span-2' : ''}`}
                       >
                         <div className="w-8 h-8 rounded-md bg-[#17191E] border border-[#292C32] flex items-center justify-center shrink-0 p-1.5 group-hover/skill-item:border-[#D6AD63]/40 transition-colors">
-                          {skill.iconUrl ? (
-                            <img src={skill.iconUrl} alt="" className="w-full h-full object-contain" aria-hidden="true" />
-                          ) : (
-                            <SkillLogo className="w-full h-full object-contain" aria-hidden="true" />
-                          )}
+                          <SkillLogoRenderer skill={skill} />
                         </div>
                         <span className="text-xs text-[#E4E4E7] leading-snug font-medium">
                           {skill.name}
@@ -182,23 +187,17 @@ export default function AboutSection() {
                   AI-Assisted Engineering Workflows:
                 </span>
                 <div className="flex flex-wrap gap-2.5">
-                  {aiWorkflowSkills.map((tool) => {
-                    const meta = getSkillMeta(tool.iconKey || tool.name);
-                    const ToolIcon = meta.Icon;
-                    return (
-                      <span
-                        key={tool.id || tool.name}
-                        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#101114] border border-[#D6AD63]/30 text-xs font-mono text-[#F3DEAB]"
-                      >
-                        {tool.iconUrl ? (
-                          <img src={tool.iconUrl} alt="" className="w-4 h-4 object-contain shrink-0" aria-hidden="true" />
-                        ) : (
-                          <ToolIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
-                        )}
-                        <span>{tool.name}</span>
+                  {aiWorkflowSkills.map((tool) => (
+                    <span
+                      key={tool.id || tool.name}
+                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#101114] border border-[#D6AD63]/30 text-xs font-mono text-[#F3DEAB]"
+                    >
+                      <span className="w-4 h-4 shrink-0 inline-flex items-center justify-center">
+                        <SkillLogoRenderer skill={tool} />
                       </span>
-                    );
-                  })}
+                      <span>{tool.name}</span>
+                    </span>
+                  ))}
                 </div>
               </div>
               <span className="font-mono text-[11px] text-[#71717A]">
@@ -275,7 +274,7 @@ export default function AboutSection() {
                 {degrees.map((deg, i) => (
                   <div key={deg.id || i} className="border-l-2 border-[#D6AD63]/60 pl-4">
                     <p className="font-display font-bold text-base text-[#F2F0EB]">
-                      {deg.title}
+                      {deg.degree}
                     </p>
                     <p className="text-xs text-[#A1A1AA] mt-0.5">
                       {deg.institution}
